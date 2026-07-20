@@ -23,17 +23,16 @@ jobs:
           PY
 
   node:
-    name: Lint, type-check, test
+    name: Lint, type-check, test (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["20", "22"]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - run: npm install
-      - run: npm run lint
-      - run: npm run build
-      - run: npm test
-
+          node-version: ${{ matrix.node }}
+      - run: npm run check
