@@ -15,12 +15,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import tomllib
+
+          tag = os.environ["RELEASE_TAG"]
+          if not tag.startswith("v") or len(tag) == 1:
+              raise SystemExit(f"release tag must be vX.Y.Z, got {tag!r}")
+          tag_version = tag[1:]
+          with open("aoe-plugin.toml", "rb") as manifest_file:
+              manifest_version = tomllib.load(manifest_file)["version"]
+          with open("package.json", encoding="utf-8") as package_file:
+              package_version = json.load(package_file)["version"]
+          if tag_version != manifest_version or tag_version != package_version:
+              raise SystemExit(
+                  "release version mismatch: "
+                  f"tag={tag_version}, manifest={manifest_version}, package={package_version}"
+              )
+          print(f"release version {tag_version} matches the manifest and package")
+          PY
 
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm install
-      - run: npm run lint && npm run build && npm test
+      - run: npm run check
 
       - name: Build source archive
         run: |

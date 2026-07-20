@@ -9,21 +9,23 @@ id = "dev.amanzainal.voice-input"
 name = "Voice Input"
 version = "0.1.0"
 # Manifest schema / host API version. The host rejects a manifest whose
-# api_version it does not support.
-api_version = 7
+# api_version it does not support. Browser capture is runtime UI state, so it
+# does not require a manifest-schema bump beyond composer actions in API v8.
+api_version = 8
 # Host-app compatibility range (a different axis from api_version). The host
 # refuses install/update outside this range. Requires api_version >= 4.
-aoe_version = ">=1.11.0, <2.0.0"
+aoe_version = ">=1.14.0, <2.0.0"
 description = "Voice input for the Agent of Empires web dashboard and PWA composer."
 
 # Capability grants are prompted at install and pinned to the manifest hash.
 # Declare only what the worker actually uses:
 #   runtime.worker - runs the worker and lets it push host-rendered UI state.
 #   session.read   - enumerates sessions so the composer action can be shown per session.
-#   composer.read  - receives the click-scoped composer text/selection snapshot.
-#   composer.write - publishes validated draft operations after a transcript is available.
-#   notifications  - explains when the current AoE host lacks the browser recording bridge.
-capabilities = ["runtime.worker", "session.read", "composer.read", "composer.write", "notifications"]
+#   composer.write     - publishes capture-scoped draft operations.
+#   browser.microphone - asks AoE's browser/PWA host to capture microphone audio.
+#   net                - calls the configured transcription provider.
+#   notifications      - shows configuration, validation, and provider errors.
+capabilities = ["runtime.worker", "session.read", "composer.write", "browser.microphone", "net", "notifications"]
 
 # Commands the plugin contributes (palette / CLI), namespaced by the host as
 # plugin.dev.amanzainal.voice-input.<id>. The command-id -> worker RPC mapping
@@ -42,23 +44,34 @@ id = "voice_input"
 # Tier 1 worker: the executable the host spawns and supervises, speaking ndjson
 # JSON-RPC over stdio. The entrypoint MUST be plugin-relative so the daemon's
 # PATH never decides whether the worker launches. The build steps run in the
-# user's interactive shell at install/update, where PATH is reliable. They build
-# into .aoe-build/ (the host's BUILD_OUTPUT_DIR), which the host excludes from
-# the plugin tree hash. Scoped to posix.
+# user's interactive shell at install/update, where PATH is reliable. The first
+# step stages the npm project in .aoe-build/ (the host's BUILD_OUTPUT_DIR), so
+# dependency restoration and compilation never mutate the hashed source tree.
+# Scoped to posix.
 [runtime]
 kind = "command"
 command = [".aoe-build/node/bin/aoe-voice-input-worker"]
 
 [[runtime.build]]
-command = ["npm", "install"]
+command = ["node", "scripts/stage-aoe-build.mjs"]
 platforms = ["linux", "macos"]
 
 [[runtime.build]]
-command = ["npm", "run", "build"]
+command = ["npm", "ci", "--ignore-scripts", "--include=dev", "--prefix", ".aoe-build/node"]
+platforms = ["linux", "macos"]
+
+[[runtime.build]]
+command = ["npm", "run", "--prefix", ".aoe-build/node", "build"]
 platforms = ["linux", "macos"]
 
 # Generate a plugin-relative launcher under .aoe-build/node/bin that pins the
 # build-time node binary, so runtime launch never depends on the daemon PATH.
 [[runtime.build]]
 command = ["node", "scripts/write-aoe-wrapper.mjs"]
+platforms = ["linux", "macos"]
+
+# Retain only runtime dependencies and outputs. Source, tests, compiler config,
+# and dev dependencies are needed during installation but not by the worker.
+[[runtime.build]]
+command = ["node", "scripts/prune-aoe-build.mjs"]
 platforms = ["linux", "macos"]
