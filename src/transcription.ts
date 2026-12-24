@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 import { BrowserVoiceAudio, filenameForMimeType } from "./audio.js";
 
 export const DEFAULT_TRANSCRIPTION_ENDPOINT = "https://api.openai.com/v1/audio/transcriptions";
-export const DEFAULT_TRANSCRIPTION_MODEL = "gpt-4o-transcribe";
+export const DEFAULT_TRANSCRIPTION_MODEL = "gpt-transcribe";
 export const DEFAULT_TRANSCRIPTION_TIMEOUT_MS = 60_000;
 
 const MIN_TRANSCRIPTION_TIMEOUT_MS = 1_000;
@@ -200,6 +200,10 @@ export function transcriptionConfigSummary(env: NodeJS.ProcessEnv = process.env)
   }
 }
 
+function languageField(model: string): "languages[]" | "language" {
+  return /^gpt-transcribe(-|$)/.test(model) ? "languages[]" : "language";
+}
+
 function requestHeaders(config: TranscriptionConfig): Headers {
   const headers = new Headers();
   if (config.authMode === "bearer" && config.apiKey) {
@@ -302,7 +306,7 @@ export async function transcribeBrowserVoiceAudio(
   form.set("model", config.model);
   form.set("response_format", "json");
   if (config.prompt) form.set("prompt", config.prompt);
-  if (config.language) form.set("language", config.language);
+  if (config.language) form.set(languageField(config.model), config.language);
 
   try {
     const response = await fetchImpl(config.endpoint, {

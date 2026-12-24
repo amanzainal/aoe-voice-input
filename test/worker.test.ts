@@ -48,7 +48,7 @@ describe("worker protocol", () => {
   it("answers status without exposing credentials", () => {
     const response = handle("aoe-voice-input.status", {}, {
       OPENAI_API_KEY: "sk-secret",
-      AOE_VOICE_INPUT_MODEL: "gpt-4o-mini-transcribe",
+      AOE_VOICE_INPUT_MODEL: "whisper-local",
     });
     expect(response).toMatchObject({
       ok: true,
@@ -57,7 +57,7 @@ describe("worker protocol", () => {
       provider: {
         ready: true,
         endpoint: "https://api.openai.com/v1/audio/transcriptions",
-        model: "gpt-4o-mini-transcribe",
+        model: "whisper-local",
         authMode: "bearer",
       },
     });

@@ -7,8 +7,9 @@ plugin. AoE's trusted browser host records microphone audio, this plugin sends
 the recording to a configured transcription provider, and AoE replaces the
 selection captured when recording stopped.
 
-Voice Input requires **Agent of Empires 1.14.0 or newer**. The browser microphone
-bridge was added after the 1.13.0 release. The plugin uses manifest API v8 because
+Voice Input requires **Agent of Empires 1.30.0 or newer** with the browser
+microphone bridge. A build without the bridge rejects the `browser.microphone`
+capability at install. The plugin uses manifest API v8 because
 browser capture is a runtime composer-action payload, not a new manifest shape.
 Building and running the worker requires Node.js 20 or newer.
 Runtime installation currently supports Linux and macOS.
@@ -34,7 +35,7 @@ Enable or disable the plugin from the TUI, dashboard, or
 ## Configure transcription
 
 The default provider is OpenAI's transcription API with
-`gpt-4o-transcribe`. Voice Input is BYOK, so usage is billed to the API key
+`gpt-transcribe`. Voice Input is BYOK, so usage is billed to the API key
 owner. Put the key in the environment that starts `aoe serve`, then restart the
 daemon:
 
@@ -48,7 +49,7 @@ settings are optional:
 | Variable | Default | Purpose |
 |---|---|---|
 | `AOE_VOICE_INPUT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` | OpenAI-compatible multipart transcription endpoint. |
-| `AOE_VOICE_INPUT_MODEL` | `gpt-4o-transcribe` | Provider model or deployment name. |
+| `AOE_VOICE_INPUT_MODEL` | `gpt-transcribe` | Provider model or deployment name. |
 | `AOE_VOICE_INPUT_API_KEY` | `OPENAI_API_KEY` | Provider-specific credential override. |
 | `AOE_VOICE_INPUT_AUTH_MODE` | `bearer` when a key exists, otherwise `none` | `bearer`, `api-key`, or `none`. |
 | `AOE_VOICE_INPUT_LANGUAGE` | unset | Input language hint, such as `en`. |
@@ -65,8 +66,9 @@ aoe serve --host 0.0.0.0
 ```
 
 Compatible endpoints receive multipart fields named `file`, `model`,
-`response_format`, and, when configured, `language` and `prompt`. They must
-return either JSON shaped as `{"text":"..."}` or plain transcript text.
+`response_format`, and, when configured, `prompt` and the language hint. The hint
+is sent as `languages[]` to `gpt-transcribe` models and as `language` to every
+other model. Endpoints must return either JSON shaped as `{"text":"..."}` or plain transcript text.
 Transcription endpoints must use HTTPS. Plain HTTP is accepted only for loopback
 development endpoints such as `localhost`, `127.0.0.1`, or `[::1]`. Provider
 redirects are rejected so audio and credentials cannot be forwarded to a second

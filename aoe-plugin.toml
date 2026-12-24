@@ -14,7 +14,7 @@ version = "0.1.0"
 api_version = 8
 # Host-app compatibility range (a different axis from api_version). The host
 # refuses install/update outside this range. Requires api_version >= 4.
-aoe_version = ">=1.14.0, <2.0.0"
+aoe_version = ">=1.30.0, <2.0.0"
 description = "Voice input for the Agent of Empires web dashboard and PWA composer."
 
 # Capability grants are prompted at install and pinned to the manifest hash.

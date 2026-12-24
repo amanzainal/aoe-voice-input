@@ -50,7 +50,7 @@ describe("transcription configuration", () => {
       }),
     ).toMatchObject({
       endpoint: DEFAULT_TRANSCRIPTION_ENDPOINT,
-      model: "gpt-4o-transcribe",
+      model: "gpt-transcribe",
       timeoutMs: 60_000,
       authMode: "bearer",
       apiKey: "voice-key",
@@ -143,7 +143,10 @@ describe("transcription configuration", () => {
 });
 
 describe("OpenAI-compatible transcription", () => {
-  it("sends multipart audio, model, language, prompt, and bearer auth", async () => {
+  it.each([
+    { model: undefined, sent: "gpt-transcribe", field: "languages[]", absent: "language" },
+    { model: "whisper-local", sent: "whisper-local", field: "language", absent: "languages[]" },
+  ])("sends multipart audio, prompt, bearer auth, and $field to $sent", async ({ model, sent, field, absent }) => {
     const fetchMock = vi.fn(
       async (_input: string | URL | Request, _init?: RequestInit) =>
         new Response(JSON.stringify({ text: " hello " }), {
@@ -157,7 +160,7 @@ describe("OpenAI-compatible transcription", () => {
         audio,
         {
           OPENAI_API_KEY: "sk-test",
-          AOE_VOICE_INPUT_MODEL: "gpt-4o-mini-transcribe",
+          AOE_VOICE_INPUT_MODEL: model,
           AOE_VOICE_INPUT_LANGUAGE: "en",
           AOE_VOICE_INPUT_PROMPT: "Agent of Empires, ratatui, and tmux.",
         },
@@ -171,9 +174,10 @@ describe("OpenAI-compatible transcription", () => {
     expect(init.redirect).toBe("error");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer sk-test");
     const form = init.body as FormData;
-    expect(form.get("model")).toBe("gpt-4o-mini-transcribe");
+    expect(form.get("model")).toBe(sent);
     expect(form.get("response_format")).toBe("json");
-    expect(form.get("language")).toBe("en");
+    expect(form.getAll(field)).toEqual(["en"]);
+    expect(form.has(absent)).toBe(false);
     expect(form.get("prompt")).toBe("Agent of Empires, ratatui, and tmux.");
     const file = form.get("file") as File;
     expect(file.name).toBe("dictation.webm");
